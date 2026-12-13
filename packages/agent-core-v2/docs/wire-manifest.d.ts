@@ -423,7 +423,7 @@ interface InteractionRequestPayload {
   id: string;
   kind: 'approval' | 'question' | 'user_tool';
   toolCallId?: string;
-  request: any;
+  request: unknown;
 }
 
 /**
@@ -434,7 +434,7 @@ interface InteractionResolvedPayload {
   _name: 'interaction.resolved';
   agentId: string;
   id: string;
-  response: any;
+  response: unknown;
 }
 
 /**
@@ -497,7 +497,7 @@ interface LlmToolsSnapshotPayload {
   tools: {
     name: string;
     description: string;
-    parameters: Record<string, any>;
+    parameters: Record<string, unknown>;
   }[];
 }
 
@@ -870,7 +870,7 @@ interface ToolsUpdateStorePayload {
   _name: 'tools.update_store';
   agentId: string;
   key: string;
-  value: any;
+  value: unknown;
 }
 
 /**
