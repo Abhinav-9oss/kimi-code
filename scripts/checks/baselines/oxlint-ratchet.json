@@ -382,7 +382,7 @@
     "apps/vscode/webview-ui/src/components/MCPServersModal.tsx": 1,
     "apps/vscode/webview-ui/src/components/Markdown.tsx": 4,
     "apps/vscode/webview-ui/src/stores/event-handlers.ts": 3,
-    "packages/agent-core-v2/docs/wire-manifest.d.ts": 4,
+    "packages/agent-core-v2/docs/wire-manifest.d.ts": 0,
     "packages/agent-core-v2/src/_base/di/cascadeEngine.ts": 31,
     "packages/agent-core-v2/src/_base/di/collection.ts": 3,
     "packages/agent-core-v2/src/_base/di/dependencyGraph.ts": 3,
