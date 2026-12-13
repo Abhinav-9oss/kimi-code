@@ -32,6 +32,7 @@ overrides:
   # selectors preserve older major lines where a major upgrade is unnecessary.
   "shell-quote": "1.11.0"
   "tar": "8.0.2"
+  "node-gyp": "13.2.0"
   "proxy-addr": "2.0.8"
   "protobufjs": "7.6.1"
   "cross-spawn": "7.1.1"
