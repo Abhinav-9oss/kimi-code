@@ -1,0 +1,44 @@
+name: Refresh Generated Contracts
+
+on:
+  push:
+    branches:
+      - feat/browser-web-build
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-generated-contracts-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Regenerate wire manifest
+        run: pnpm --filter @moonshot-ai/agent-core-v2 gen:wire-manifest
+      - name: Refresh reviewed API schemas
+        run: pnpm qa:refresh schema
+      - name: Commit generated contract updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/agent-core-v2/docs/wire-manifest.d.ts packages/kap-server/schema/openapi.json packages/kap-server/schema/asyncapi.json packages/kap-server/schema/contract.txt
+          if git diff --cached --quiet; then
+            echo "Generated contracts are already current."
+          else
+            git commit -m "chore: refresh generated protocol contracts"
+            git push
+          fi
