@@ -44,9 +44,9 @@ export function describeType(
   quoteString: (raw: string) => string = (s) => JSON.stringify(s),
 ): string {
   const s = asJsonSchema(schema);
-  if (s === undefined) return 'any';
+  if (s === undefined) return 'unknown';
   if (s.$ref !== undefined) {
-    return typeof s.$ref === 'string' ? (s.$ref.split('/').pop() ?? 'any') : 'any';
+    return typeof s.$ref === 'string' ? (s.$ref.split('/').pop() ?? 'unknown') : 'unknown';
   }
   if (s.const !== undefined) {
     return truncate(
@@ -72,7 +72,7 @@ export function describeType(
     return 'object';
   }
   if (typeof s.type === 'string') return s.type;
-  return 'any';
+  return 'unknown';
 }
 
 export function toJsonSchema(schema: unknown): JsonSchema | undefined {
