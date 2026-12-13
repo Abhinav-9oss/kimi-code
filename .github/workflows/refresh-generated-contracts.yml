@@ -23,9 +23,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Regenerate config manifest
+        run: pnpm --filter @moonshot-ai/agent-core-v2 gen:config-manifest
       - name: Regenerate wire manifest
         run: pnpm --filter @moonshot-ai/agent-core-v2 gen:wire-manifest
       - name: Refresh reviewed API schemas
         run: env -u CI pnpm qa:refresh schema
       - name: Verify generated contracts are committed
-        run: git diff --exit-code -- packages/agent-core-v2/docs/wire-manifest.d.ts packages/kap-server/schema/openapi.json packages/kap-server/schema/asyncapi.json packages/kap-server/schema/contract.txt
+        run: git diff --exit-code -- packages/agent-core-v2/docs/config-manifest.toml packages/agent-core-v2/docs/wire-manifest.d.ts packages/kap-server/schema/openapi.json packages/kap-server/schema/asyncapi.json packages/kap-server/schema/contract.txt
