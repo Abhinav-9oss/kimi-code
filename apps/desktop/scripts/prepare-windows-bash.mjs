@@ -103,9 +103,6 @@ async function inspectPackage(tarPath) {
     },
   });
 
-  // tar v8 exposes entry metadata through onReadEntry but no longer exposes
-  // the old ReadEntry event-emitter interface. Extract only the fixed metadata
-  // file in isolation instead of depending on entry.on('data').
   const metadataDir = await mkdtemp(path.join(tmpdir(), 'kimi-package-info-'));
   try {
     await extractTar({
