@@ -40,8 +40,12 @@ export async function extractBinaryFromTarGz(
   await extractTar({
     file: archivePath,
     cwd: extractDir,
-    gzip: true,
-    filter: (entryPath: string) => entryPath.endsWith(`/${binName}`),
+    // tar v8 auto-detects gzip from the archive bytes. Refuse links even
+    // though the archive checksum is verified, so extraction stays confined.
+    filter: (entryPath, entry) =>
+      entryPath.endsWith(`/${binName}`) &&
+      entry.type !== 'Link' &&
+      entry.type !== 'SymbolicLink',
   });
   const extracted = join(extractDir, relativeBinaryPath);
   if (!existsSync(extracted)) {
