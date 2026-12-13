@@ -99,9 +99,9 @@
 interface ChangeNotifierSnapshotPayload {
   _name: 'changeNotifier.snapshot';
   agentId: string;
-  agentsMdHash: string | null;
+  agentsMdHash: any;
   agentsMdFiles?: Record<string, string> | null;
-  skillsHash: string | null;
+  skillsHash: any;
   subagentNames: string[] | null;
   modelPool?: object | null;
   workspacePrimaryByWorkspace?: Record<string, string> | null;
@@ -242,7 +242,7 @@ interface EnvironmentSetBindingPayload {
   agentId: string;
   environmentId: string;
   cwd?: string;
-  originCwd?: string | null;
+  originCwd?: any;
   pendingBaseline?: object | null;
 }
 
@@ -268,7 +268,7 @@ interface FileHistoryTrackedPayload {
   turnId: number;
   path: string;
   entry: {
-    key: string | null;
+    key: any;
     version: number;
     contentHash?: string;
     size?: number;
@@ -620,7 +620,7 @@ interface PlanRevisionPayload {
 interface PluginSessionStartPayload {
   _name: 'plugin.session_start';
   agentId: string;
-  content: string | null;
+  content: any;
 }
 
 /**
