@@ -96,6 +96,9 @@ async function inspectPackage(tarPath) {
       if (!['File', 'Directory', 'SymbolicLink', 'Link'].includes(entry.type)) {
         throw new Error(`Unsupported archive entry type ${entry.type}: ${entry.path}`);
       }
+      if (entryPath === '.PKGINFO' && entry.type !== 'File') {
+        throw new Error(`Invalid .PKGINFO entry type ${entry.type} in ${tarPath}`);
+      }
       entries.push({ path: entryPath, type: entry.type, linkpath: entry.linkpath });
     },
   });
@@ -109,7 +112,7 @@ async function inspectPackage(tarPath) {
       cwd: metadataDir,
       file: tarPath,
       strict: true,
-      filter: (entryPath) => normalizeArchivePath(entryPath) === '.PKGINFO',
+      filter: (entryPath, entry) => normalizeArchivePath(entryPath) === '.PKGINFO' && entry.type === 'File',
     });
     let pkgInfoText = '';
     try {
