@@ -10,12 +10,10 @@ From the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter kimi-code-app run build:web
-pnpm sync:web
 pnpm --filter @moonshot-ai/kimi-code run build
 ```
 
-The web renderer is written to `apps/desktop/web-dist/`. `pnpm sync:web` copies the generated assets to `apps/kimi-code/web-dist/`, which is the browser bundle served by the Kimi CLI server. The CLI package build validates that the copied `index.html` exists.
+The CLI package's prebuild step runs the desktop renderer's web-variant build and synchronizes its output into `apps/kimi-code/web-dist/`. The CLI build then validates that the browser `index.html` exists. The intermediate renderer output is written to `apps/desktop/web-dist/`.
 
 The production browser experience is served by the Kimi server:
 
@@ -48,4 +46,4 @@ Do not put multiple unrelated users on one shared Kimi server process or workspa
 
 ## Verification
 
-The `Browser Web Build` GitHub Actions workflow builds both browser asset directories, runs the workspace typecheck, and exercises the web asset serving, authentication, security-header, and exposure-boundary tests. The `Security Checks` workflow runs a dependency audit and CodeQL analysis.
+The `Browser Web Build` GitHub Actions workflow builds the CLI package and its bundled browser assets, runs the workspace typecheck, and exercises the web asset serving, authentication, security-header, and exposure-boundary tests. The `Security Checks` workflow runs a dependency audit and CodeQL analysis.
