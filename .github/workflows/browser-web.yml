@@ -1,10 +1,5 @@
 name: Browser Web Build
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
-
 on:
   pull_request:
     branches: [main]
@@ -16,8 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: browser-web-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: browser-web-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   browser-web:
