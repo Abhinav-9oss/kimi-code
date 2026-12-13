@@ -1089,21 +1089,15 @@ export class SDKRpcClientV2 extends SDKRpcClientBase {
   override onConfigSectionChanged(
     listener: (change: ConfigSectionChange) => void,
   ): Unsubscribe {
-    const subscription = this.klient.events.on('config.sectionChanged', listener);
-    return () => {
-      subscription.dispose();
-    };
+    return this.engineAccessor.get(IConfigService).onDidSectionChange(listener);
   }
 
   override onConfigDiagnosticsChanged(
     listener: (diagnostics: ConfigDiagnostics) => void,
   ): Unsubscribe {
-    const subscription = this.klient.events.on('config.diagnosticsChanged', (diagnostics) => {
+    return this.engineAccessor.get(IConfigService).onDidChangeDiagnostics((diagnostics) => {
       listener(diagnosticsToConfigDiagnostics(diagnostics));
     });
-    return () => {
-      subscription.dispose();
-    };
   }
 
   /**
