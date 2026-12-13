@@ -3001,9 +3001,9 @@ key = "${titleOAuthRef.key}"
         if (change.domain === 'disableFeedbackSurvey') changes.push(change.value);
       });
       await harness.setConfig({ disableFeedbackSurvey: true });
+      await vi.waitFor(() => expect(changes).toEqual([true]));
       unsubscribe();
       await harness.setConfig({ disableFeedbackSurvey: false });
-      expect(changes).toEqual([true]);
     } finally {
       await harness.close();
     }
