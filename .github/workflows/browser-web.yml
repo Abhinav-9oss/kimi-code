@@ -133,7 +133,7 @@ jobs:
             headers: { Authorization: 'Bearer definitely-not-a-valid-credential' },
           });
           if (invalidCredential.status !== 401) {
-            throw new Error(\`Protected API should reject invalid credentials; received \${invalidCredential.status}\`);
+            throw new Error('Protected API should reject invalid credentials; received ' + invalidCredential.status);
           }
           const passwordAuthenticated = await fetch(endpoint, {
             headers: { Authorization: 'Bearer ci-smoke-only-password' },
