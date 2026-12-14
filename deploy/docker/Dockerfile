@@ -7,7 +7,7 @@ ENV COREPACK_HOME=/opt/corepack \
     KIMI_CODE_HOME=/data/.kimi-code
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates git bash curl tini python3 make g++ \
+    && apt-get install -y --no-install-recommends ca-certificates git openssh-client bash curl tini python3 make g++ \
     && rm -rf /var/lib/apt/lists/* \
     && corepack enable \
     && corepack prepare pnpm@10.33.0 --activate
