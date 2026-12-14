@@ -92,7 +92,7 @@ jobs:
             -e KIMI_CODE_HOME=/data/.kimi-code \
             -e KIMI_CODE_PASSWORD=ci-smoke-only-password \
             kimi-code-web:ci \
-            node /app/apps/kimi-code/dist/main.mjs web --host 0.0.0.0 --port 58627 --no-open --allowed-host 127.0.0.1 --json
+            node /app/apps/kimi-code/dist/main.mjs web --host 0.0.0.0 --port 58627 --no-open --allowed-host 127.0.0.1 --log-level info
 
       - name: Verify browser UI responds
         run: |
@@ -119,22 +119,29 @@ jobs:
 
           const { execFileSync } = await import('node:child_process');
           const logs = execFileSync('docker', ['logs', 'kimi-web-smoke'], { encoding: 'utf8' });
-          const bootLine = logs.split(/\r?\n/).find((line) => line.trim().startsWith('{') && line.includes('"token"'));
-          if (!bootLine) throw new Error('Server did not emit its JSON ready line');
-          const { token } = JSON.parse(bootLine);
+          const tokenLine = logs.split(/\r?\n/).find((line) => line.includes('Kimi server:') && line.includes('#token='));
+          if (!tokenLine) throw new Error('Server did not print its tokenized browser URL');
+          const token = tokenLine.match(/#token=([^\\s]+)/)?.[1];
           if (typeof token !== 'string' || token.length < 20) throw new Error('Server did not issue a valid bearer token');
 
-          const unauthenticated = await fetch('http://127.0.0.1:58627/api/v1/auth');
+          const endpoint = 'http://127.0.0.1:58627/api/v1/auth';
+          const unauthenticated = await fetch(endpoint);
           if (unauthenticated.status !== 401) {
             throw new Error(`Protected API should reject unauthenticated requests; received ${unauthenticated.status}`);
           }
-          const authenticated = await fetch('http://127.0.0.1:58627/api/v1/auth', {
+          const passwordAuthenticated = await fetch(endpoint, {
+            headers: { Authorization: 'Bearer ci-smoke-only-password' },
+          });
+          if (passwordAuthenticated.status !== 200) {
+            throw new Error(`Protected API rejected KIMI_CODE_PASSWORD; received ${passwordAuthenticated.status}`);
+          }
+          const tokenAuthenticated = await fetch(endpoint, {
             headers: { Authorization: `Bearer ${token}` },
           });
-          if (authenticated.status !== 200) {
-            throw new Error(`Protected API rejected the server-issued bearer token; received ${authenticated.status}`);
+          if (tokenAuthenticated.status !== 200) {
+            throw new Error(`Protected API rejected the server-issued bearer token; received ${tokenAuthenticated.status}`);
           }
-          console.log('Bearer-token authentication rejects anonymous API access and accepts the issued token.');
+          console.log('Authentication smoke test passed: anonymous rejected, configured password and server token accepted.');
           NODE
 
       - name: Show logs on failure
