@@ -17,7 +17,7 @@ From the repository root:
 cp deploy/docker/.env.example deploy/docker/.env
 ```
 
-Edit `deploy/docker/.env` and set `KIMI_ALLOWED_HOST` to the exact public hostname. Add only the model-provider credentials you need to that file. Keep the real file private; it is ignored by Git.
+Edit `deploy/docker/.env` and set `KIMI_ALLOWED_HOST` to the exact public hostname. Replace `KIMI_CODE_PASSWORD` with a long, unique password (for example, generate one with `openssl rand -base64 36`). Add only the model-provider credentials you need to that file. Keep the real file private; it is ignored by Git.
 
 The Kimi service is not published to the host network. Only Caddy exposes ports 80/443. Caddy terminates HTTPS and forwards HTTP/WebSocket traffic over the private Compose network. The Kimi server's Host-header allowlist is set to the configured hostname. Bearer-token authentication remains enabled; do not add `--dangerous-bypass-auth`.
 
@@ -28,7 +28,7 @@ docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml up -d
 docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml logs -f kimi
 ```
 
-Open `https://<KIMI_ALLOWED_HOST>`. On first startup, inspect the Kimi service logs for the generated browser URL and bearer credential. Treat that URL as a password: anyone who obtains it may access the server and its workspace.
+Open `https://<KIMI_ALLOWED_HOST>`. The startup log prints browser URLs for the container's local/network interfaces; use the token value after `#token=` from one of those URLs and place it after `#token=` on the public HTTPS URL, for example `https://<KIMI_ALLOWED_HOST>/#token=<TOKEN>`. The configured `KIMI_CODE_PASSWORD` is an additional login credential. Treat both credentials as secrets: anyone who obtains access may reach the server and its workspace.
 
 Stop without deleting data:
 
@@ -45,7 +45,7 @@ Defaults are 4 GiB memory and 2 CPUs for the Kimi container. Override `KIMI_MEMO
 ## Security boundary and limitations
 
 - This deployment is deliberately one user per Kimi server/container and workspace.
-- The bearer token is still the application authentication mechanism. Do not disable it.
+- Bearer-token authentication remains enabled, and a password is required through `KIMI_CODE_PASSWORD`. Do not disable authentication or reuse this password elsewhere.
 - Do not expose port 58627 directly. Keep it reachable only from the private Compose network.
 - Keep provider API keys in the untracked `.env` file or a host secret manager, never in the image or Git.
 - The container runs as the unprivileged `node` user, drops Linux capabilities, uses a read-only root filesystem, and has process/resource limits.
