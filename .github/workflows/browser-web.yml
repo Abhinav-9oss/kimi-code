@@ -150,10 +150,83 @@ jobs:
           console.log('Authentication smoke test passed: anonymous rejected, configured password and server token accepted.');
           NODE
 
+      - name: Start full Compose deployment
+        run: |
+          cat > deploy/docker/.env <<'EOF'
+          KIMI_ALLOWED_HOST=localhost
+          KIMI_CODE_PASSWORD=ci-compose-only-password
+          EOF
+          docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml up -d --build
+
+      - name: Verify HTTPS proxy, authentication, and persistence
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ready=false
+          for attempt in {1..60}; do
+            if curl --silent --show-error --insecure --fail https://localhost/ -o /tmp/kimi-compose-index.html; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != "true" ]]; then
+            echo "Caddy HTTPS endpoint did not become ready."
+            exit 1
+          fi
+          grep -qi '<html' /tmp/kimi-compose-index.html
+
+          endpoint="https://localhost/api/v1/auth"
+          anonymous_status=$(curl --silent --show-error --insecure -o /dev/null -w '%{http_code}' "$endpoint")
+          [[ "$anonymous_status" == "401" ]]
+
+          invalid_status=$(curl --silent --show-error --insecure -o /dev/null -w '%{http_code}' \
+            -H 'Authorization: Bearer definitely-not-a-valid-credential' "$endpoint")
+          [[ "$invalid_status" == "401" ]]
+
+          password_status=$(curl --silent --show-error --insecure -o /dev/null -w '%{http_code}' \
+            -H 'Authorization: Bearer ci-compose-only-password' "$endpoint")
+          [[ "$password_status" == "200" ]]
+
+          token_before=$(docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml exec -T kimi \
+            node -e "process.stdout.write(require('node:fs').readFileSync('/data/.kimi-code/server.token', 'utf8').trim())")
+          [[ "${#token_before}" -ge 20 ]]
+          token_status=$(curl --silent --show-error --insecure -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $token_before" "$endpoint")
+          [[ "$token_status" == "200" ]]
+
+          docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml exec -T kimi \
+            sh -lc 'printf "persistent-workspace-ok" > /workspace/.ci-persistence'
+          docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml restart kimi
+
+          container_id=$(docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml ps -q kimi)
+          healthy=false
+          for attempt in {1..60}; do
+            health=$(docker inspect --format '{{.State.Health.Status}}' "$container_id")
+            if [[ "$health" == "healthy" ]]; then
+              healthy=true
+              break
+            fi
+            sleep 2
+          done
+          [[ "$healthy" == "true" ]]
+
+          token_after=$(docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml exec -T kimi \
+            node -e "process.stdout.write(require('node:fs').readFileSync('/data/.kimi-code/server.token', 'utf8').trim())")
+          [[ "$token_before" == "$token_after" ]]
+          workspace_marker=$(docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml exec -T kimi \
+            cat /workspace/.ci-persistence)
+          [[ "$workspace_marker" == "persistent-workspace-ok" ]]
+
+          echo "Compose integration passed: HTTPS proxy, anonymous/invalid rejection, password/token auth, and volume persistence across restart."
+
       - name: Show logs on failure
         if: failure()
         run: docker logs kimi-web-smoke || true
 
-      - name: Stop smoke-test container
+      - name: Stop smoke-test containers and Compose stack
         if: always()
-        run: docker rm -f kimi-web-smoke || true
+        run: |
+          docker rm -f kimi-web-smoke || true
+          docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml down -v || true
