@@ -1,0 +1,68 @@
+name: Browser Web Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'feat/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-web-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-web:
+    name: Build and verify browser experience
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace and browser assets
+        run: pnpm --filter @moonshot-ai/kimi-code run build
+
+      - name: Verify browser bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s apps/desktop/web-dist/index.html
+          test -s apps/kimi-code/web-dist/index.html
+          echo "Desktop web renderer and CLI-served browser assets are present."
+
+      - name: Typecheck workspace
+        run: pnpm run typecheck
+
+      - name: Test web asset serving and server security boundaries
+        run: >-
+          pnpm exec vitest run
+          packages/kap-server/test/webAssets.test.ts
+          packages/kap-server/test/securityExposure.test.ts
+          packages/kap-server/test/securityHeaders.test.ts
+          packages/kap-server/test/auth.test.ts
+
+      - name: Upload browser build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kimi-code-browser-web
+          path: |
+            apps/desktop/web-dist/
+            apps/kimi-code/web-dist/
+          if-no-files-found: error
+          retention-days: 7

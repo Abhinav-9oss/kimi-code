@@ -88,33 +88,40 @@ function parsePkgInfo(text) {
 
 async function inspectPackage(tarPath) {
   const entries = [];
-  let pkgInfoText = '';
-  let inspectionError;
   await listTar({
     file: tarPath,
     strict: true,
     onReadEntry: (entry) => {
-      if (inspectionError !== undefined) return;
-      try {
-        const entryPath = normalizeArchivePath(entry.path);
-        if (!['File', 'Directory', 'SymbolicLink', 'Link'].includes(entry.type)) {
-          throw new Error(`Unsupported archive entry type ${entry.type}: ${entry.path}`);
-        }
-        const item = { path: entryPath, type: entry.type, linkpath: entry.linkpath };
-        entries.push(item);
-        if (entryPath === '.PKGINFO') {
-          entry.on('data', (chunk) => {
-            pkgInfoText += chunk.toString('utf8');
-          });
-        }
-      } catch (error) {
-        inspectionError = error;
+      const entryPath = normalizeArchivePath(entry.path);
+      if (!['File', 'Directory', 'SymbolicLink', 'Link'].includes(entry.type)) {
+        throw new Error(`Unsupported archive entry type ${entry.type}: ${entry.path}`);
       }
+      if (entryPath === '.PKGINFO' && entry.type !== 'File') {
+        throw new Error(`Invalid .PKGINFO entry type ${entry.type} in ${tarPath}`);
+      }
+      entries.push({ path: entryPath, type: entry.type, linkpath: entry.linkpath });
     },
   });
-  if (inspectionError !== undefined) throw inspectionError;
-  if (pkgInfoText === '') throw new Error(`Missing .PKGINFO in ${tarPath}`);
-  return { entries, pkgInfo: parsePkgInfo(pkgInfoText) };
+
+  const metadataDir = await mkdtemp(path.join(tmpdir(), 'kimi-package-info-'));
+  try {
+    await extractTar({
+      cwd: metadataDir,
+      file: tarPath,
+      strict: true,
+      filter: (entryPath, entry) => normalizeArchivePath(entryPath) === '.PKGINFO' && entry.type === 'File',
+    });
+    let pkgInfoText = '';
+    try {
+      pkgInfoText = await readFile(path.join(metadataDir, '.PKGINFO'), 'utf8');
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw error;
+    }
+    if (pkgInfoText === '') throw new Error(`Missing .PKGINFO in ${tarPath}`);
+    return { entries, pkgInfo: parsePkgInfo(pkgInfoText) };
+  } finally {
+    await rm(metadataDir, { recursive: true, force: true });
+  }
 }
 
 function resolveLink(entry) {

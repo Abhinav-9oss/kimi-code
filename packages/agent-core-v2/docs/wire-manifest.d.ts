@@ -99,9 +99,9 @@
 interface ChangeNotifierSnapshotPayload {
   _name: 'changeNotifier.snapshot';
   agentId: string;
-  agentsMdHash: string | null;
+  agentsMdHash: unknown;
   agentsMdFiles?: Record<string, string> | null;
-  skillsHash: string | null;
+  skillsHash: unknown;
   subagentNames: string[] | null;
   modelPool?: object | null;
   workspacePrimaryByWorkspace?: Record<string, string> | null;
@@ -242,7 +242,7 @@ interface EnvironmentSetBindingPayload {
   agentId: string;
   environmentId: string;
   cwd?: string;
-  originCwd?: string | null;
+  originCwd?: unknown;
   pendingBaseline?: object | null;
 }
 
@@ -268,7 +268,7 @@ interface FileHistoryTrackedPayload {
   turnId: number;
   path: string;
   entry: {
-    key: string | null;
+    key: unknown;
     version: number;
     contentHash?: string;
     size?: number;
@@ -423,7 +423,7 @@ interface InteractionRequestPayload {
   id: string;
   kind: 'approval' | 'question' | 'user_tool';
   toolCallId?: string;
-  request: any;
+  request: unknown;
 }
 
 /**
@@ -434,7 +434,7 @@ interface InteractionResolvedPayload {
   _name: 'interaction.resolved';
   agentId: string;
   id: string;
-  response: any;
+  response: unknown;
 }
 
 /**
@@ -497,7 +497,7 @@ interface LlmToolsSnapshotPayload {
   tools: {
     name: string;
     description: string;
-    parameters: Record<string, any>;
+    parameters: Record<string, unknown>;
   }[];
 }
 
@@ -620,7 +620,7 @@ interface PlanRevisionPayload {
 interface PluginSessionStartPayload {
   _name: 'plugin.session_start';
   agentId: string;
-  content: string | null;
+  content: unknown;
 }
 
 /**
@@ -870,7 +870,7 @@ interface ToolsUpdateStorePayload {
   _name: 'tools.update_store';
   agentId: string;
   key: string;
-  value: any;
+  value: unknown;
 }
 
 /**

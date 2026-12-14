@@ -1,0 +1,33 @@
+name: Verify Generated Contracts
+
+on:
+  push:
+    branches:
+      - feat/browser-web-build
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-generated-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Regenerate config manifest
+        run: pnpm --filter @moonshot-ai/agent-core-v2 gen:config-manifest
+      - name: Regenerate wire manifest
+        run: pnpm --filter @moonshot-ai/agent-core-v2 gen:wire-manifest
+      - name: Refresh reviewed API schemas
+        run: env -u CI pnpm qa:refresh schema
+      - name: Verify generated contracts are committed
+        run: git diff --exit-code -- packages/agent-core-v2/docs/config-manifest.toml packages/agent-core-v2/docs/wire-manifest.d.ts packages/kap-server/schema/openapi.json packages/kap-server/schema/asyncapi.json packages/kap-server/schema/contract.txt
