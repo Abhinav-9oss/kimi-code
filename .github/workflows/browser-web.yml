@@ -121,7 +121,7 @@ jobs:
           const logs = execFileSync('docker', ['logs', 'kimi-web-smoke'], { encoding: 'utf8' });
           const tokenLine = logs.split(/\r?\n/).find((line) => line.includes('Kimi server:') && line.includes('#token='));
           if (!tokenLine) throw new Error('Server did not print its tokenized browser URL');
-          const token = tokenLine.match(/#token=([^\\s]+)/)?.[1];
+          const token = tokenLine.match(/#token=([^\s]+)/)?.[1];
           if (typeof token !== 'string' || token.length < 20) throw new Error('Server did not issue a valid bearer token');
 
           const endpoint = 'http://127.0.0.1:58627/api/v1/auth';
