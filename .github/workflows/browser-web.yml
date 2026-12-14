@@ -86,13 +86,13 @@ jobs:
 
       - name: Start browser server
         run: |
-          docker run -d --name kimi-web-smoke \\
-            -p 127.0.0.1:58627:58627 \\
-            -e HOME=/data/home \\
-            -e KIMI_CODE_HOME=/data/.kimi-code \\
-            -e KIMI_CODE_PASSWORD=ci-smoke-only-password \\
-            kimi-code-web:ci \\
-            node /app/apps/kimi-code/dist/main.mjs web --host 0.0.0.0 --port 58627 --no-open --json
+          docker run -d --name kimi-web-smoke \
+            -p 127.0.0.1:58627:58627 \
+            -e HOME=/data/home \
+            -e KIMI_CODE_HOME=/data/.kimi-code \
+            -e KIMI_CODE_PASSWORD=ci-smoke-only-password \
+            kimi-code-web:ci \
+            node /app/apps/kimi-code/dist/main.mjs web --host 0.0.0.0 --port 58627 --no-open --allowed-host 127.0.0.1 --json
 
       - name: Verify browser UI responds
         run: |
