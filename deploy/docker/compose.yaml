@@ -11,6 +11,7 @@ services:
     environment:
       HOME: /data/home
       KIMI_CODE_HOME: /data/.kimi-code
+      KIMI_CODE_PASSWORD: ${KIMI_CODE_PASSWORD:?Set a unique KIMI_CODE_PASSWORD in deploy/docker/.env}
     command:
       - node
       - /app/apps/kimi-code/dist/main.mjs
