@@ -2,7 +2,7 @@ name: Container Web Runtime
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'feat/browser-web-build']
     paths:
       - 'apps/**'
       - 'packages/**'
@@ -38,6 +38,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build container image
         run: docker build --pull -f deploy/docker/Dockerfile -t kimi-code-web:ci .
+      - name: Validate private Compose deployment configuration
+        run: docker compose --env-file deploy/docker/.env.example -f deploy/docker/compose.yaml config --quiet
       - name: Verify CLI entrypoint
         run: docker run --rm kimi-code-web:ci node /app/apps/kimi-code/dist/main.mjs --version
       - name: Start browser server
