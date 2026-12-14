@@ -1,0 +1,4 @@
+{$KIMI_ALLOWED_HOST} {
+	encode zstd gzip
+	reverse_proxy kimi:58627
+}

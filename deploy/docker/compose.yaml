@@ -1,0 +1,80 @@
+services:
+  kimi:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOME: /data/home
+      KIMI_CODE_HOME: /data/.kimi-code
+      KIMI_CODE_PASSWORD: ${KIMI_CODE_PASSWORD:?Set a unique KIMI_CODE_PASSWORD in deploy/docker/.env}
+    command:
+      - node
+      - /app/apps/kimi-code/dist/main.mjs
+      - web
+      - --host
+      - 0.0.0.0
+      - --port
+      - "58627"
+      - --no-open
+      - --allowed-host
+      - ${KIMI_ALLOWED_HOST:?Set KIMI_ALLOWED_HOST in deploy/docker/.env}
+    volumes:
+      - kimi_data:/data
+      - kimi_workspace:/workspace
+    networks:
+      - private
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: ${KIMI_MEMORY_LIMIT:-4g}
+    cpus: ${KIMI_CPU_LIMIT:-2.0}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const s=require('node:net').connect(58627,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      KIMI_ALLOWED_HOST: ${KIMI_ALLOWED_HOST:?Set KIMI_ALLOWED_HOST in deploy/docker/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - private
+    depends_on:
+      kimi:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  private:
+
+volumes:
+  kimi_data:
+  kimi_workspace:
+  caddy_data:
+  caddy_config:
