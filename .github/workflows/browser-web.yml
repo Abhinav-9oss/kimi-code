@@ -212,6 +212,17 @@ jobs:
           done
           [[ "$healthy" == "true" ]]
 
+          runtime_user=$(docker inspect --format '{{.Config.User}}' "$container_id")
+          [[ "$runtime_user" == "node" ]]
+          read_only_root=$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$container_id")
+          [[ "$read_only_root" == "true" ]]
+          dropped_caps=$(docker inspect --format '{{join .HostConfig.CapDrop ","}}' "$container_id")
+          [[ "$dropped_caps" == *"ALL"* ]]
+          security_options=$(docker inspect --format '{{join .HostConfig.SecurityOpt ","}}' "$container_id")
+          [[ "$security_options" == *"no-new-privileges:true"* ]]
+          published_app_port=$(docker inspect --format '{{json (index .NetworkSettings.Ports "58627/tcp")}}' "$container_id")
+          [[ "$published_app_port" == "null" ]]
+
           token_after=$(docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml exec -T kimi \
             node -e "process.stdout.write(require('node:fs').readFileSync('/data/.kimi-code/server.token', 'utf8').trim())")
           [[ "$token_before" == "$token_after" ]]
@@ -223,7 +234,9 @@ jobs:
 
       - name: Show logs on failure
         if: failure()
-        run: docker logs kimi-web-smoke || true
+        run: |
+          docker logs kimi-web-smoke || true
+          docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yaml logs --no-color kimi caddy || true
 
       - name: Stop smoke-test containers and Compose stack
         if: always()
