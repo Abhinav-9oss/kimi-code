@@ -116,6 +116,25 @@ jobs:
             throw new Error('Browser route did not return an HTML document');
           }
           console.log('Browser server returned its HTML entrypoint.');
+
+          const { execFileSync } = await import('node:child_process');
+          const logs = execFileSync('docker', ['logs', 'kimi-web-smoke'], { encoding: 'utf8' });
+          const bootLine = logs.split('\\n').find((line) => line.trim().startsWith('{') && line.includes('"token"'));
+          if (!bootLine) throw new Error('Server did not emit its JSON ready line');
+          const { token } = JSON.parse(bootLine);
+          if (typeof token !== 'string' || token.length < 20) throw new Error('Server did not issue a valid bearer token');
+
+          const unauthenticated = await fetch('http://127.0.0.1:58627/api/v1/auth');
+          if (unauthenticated.status !== 401) {
+            throw new Error(`Protected API should reject unauthenticated requests; received ${unauthenticated.status}`);
+          }
+          const authenticated = await fetch('http://127.0.0.1:58627/api/v1/auth', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (authenticated.status !== 200) {
+            throw new Error(`Protected API rejected the server-issued bearer token; received ${authenticated.status}`);
+          }
+          console.log('Bearer-token authentication rejects anonymous API access and accepts the issued token.');
           NODE
 
       - name: Show logs on failure
