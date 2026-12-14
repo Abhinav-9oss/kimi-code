@@ -15,11 +15,12 @@ RUN apt-get update \
 WORKDIR /app
 COPY --chown=node:node . .
 
+RUN mkdir -p /data/home /data/.kimi-code /workspace \
+    && chown -R node:node /data /workspace
+
 USER node
 RUN pnpm install --frozen-lockfile \
     && pnpm --filter @moonshot-ai/kimi-code run build
-
-RUN mkdir -p /data/home /data/.kimi-code /workspace
 
 WORKDIR /workspace
 EXPOSE 58627
